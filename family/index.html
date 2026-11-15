@@ -266,6 +266,7 @@ select { border: 1px solid var(--line); border-radius: 8px; background: var(--bg
 .swaplab { font-size: 12px; color: var(--muted); }
 .swapchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip-btn { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.chip-btn.quietchip { border-style: dashed; color: var(--muted); }
 .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
 .swapbox .primary { padding: 8px 14px; font-size: 14px; }
 .credit { text-align: center; font-size: 12px; color: var(--muted); padding-top: 8px; border-top: 1px solid var(--line); letter-spacing: .02em; }
@@ -952,37 +953,54 @@ select { border: 1px solid var(--line); border-radius: 8px; background: var(--bg
     return c;
   }
   // ---------- 요일 바꾸기: 같은 끼니끼리 두 요일의 메뉴를 맞바꿈 (AI 안 씀) ----------
+  // 바꿀 수 있는 상대: 다른 요일의 같은 끼니(저녁↔점심도 가능). 그 끼니가 기본으로 꺼진 날(외식 표시 없음)은 '옮기기'
+  const MOVE_KINDS = { breakfast: ["breakfast"], snack: ["snack"], lunch: ["lunch", "dinner"], dinner: ["dinner", "lunch"], lunchbox: [] };
   function moveTargets(i, mk) {
-    return DAYS.map((d, j) => j).filter((j) => j !== i && isOn(j, mk));
+    const out = [];
+    DAYS.forEach((d, j) => {
+      if (j === i) return;
+      (MOVE_KINDS[mk] || []).forEach((k2) => {
+        const lab = ALL_MEALS.find((x) => x.k === k2).l;
+        if (isOn(j, k2)) out.push({ j, k2, mode: "swap", text: `${d} ${lab} · ${week.days.find((x) => x.day === d)?.[k2]?.menu || "비어 있음"}` });
+        else if (k2 === mk && week?.off?.[slotKey(j, k2)] == null && k2 !== "lunch") out.push({ j, k2, mode: "move", text: `${d} ${lab}으로 옮기기 (지금은 안 함)` });
+      });
+    });
+    return out;
   }
   function moveBox(i, m, k) {
     const box = el("div", "swapbox");
-    box.append(el("span", "swaplab", `어느 요일 ${m.l}과 바꿀까요?`));
+    box.append(el("span", "swaplab", `${DAYS[i]} ${m.l}을 어디와 바꿀까요?`));
     const list = el("div", "swapchips");
-    moveTargets(i, m.k).forEach((j) => {
-      const other = week.days.find((x) => x.day === DAYS[j])?.[m.k];
-      const b = el("button", "chip-btn", `${DAYS[j]} · ${other?.menu || "비어 있음"}`);
-      b.onclick = () => swapDays(i, j, m.k);
+    moveTargets(i, m.k).forEach((t) => {
+      const b = el("button", "chip-btn" + (t.mode === "move" ? " quietchip" : ""), t.text);
+      b.onclick = () => swapDays(i, t.j, m.k, t.k2, t.mode);
       list.append(b);
     });
     const cancel = el("button", "link quiet", "취소"); cancel.onclick = () => { moveOpen = null; renderWeek(); };
     box.append(list, cancel);
     return box;
   }
-  async function swapDays(i, j, mk) {
-    const di = DAYS[i], dj = DAYS[j], label = ALL_MEALS.find((x) => x.k === mk).l;
+  async function swapDays(i, j, mk, mk2 = mk, mode = "swap") {
+    const di = DAYS[i], dj = DAYS[j];
+    const la = ALL_MEALS.find((x) => x.k === mk).l, lb = ALL_MEALS.find((x) => x.k === mk2).l;
     const days = DAYS.map((d) => ({ day: d, ...(week.days.find((x) => x.day === d) || {}) }));
-    const a = days[i][mk] ?? null, b = days[j][mk] ?? null;
-    days[i] = { ...days[i], [mk]: b, avoided: "" }; days[j] = { ...days[j], [mk]: a, avoided: "" };
+    const a = days[i][mk] ?? null, b = mode === "move" ? null : days[j][mk2] ?? null;
+    days[i] = { ...days[i], [mk]: b, avoided: "" }; days[j] = { ...days[j], [mk2]: a, avoided: "" };
     const recipes = { ...(week.recipes || {}) };
-    const ra = recipes[`${di}-${mk}`], rb = recipes[`${dj}-${mk}`];
-    delete recipes[`${di}-${mk}`]; delete recipes[`${dj}-${mk}`];
-    if (rb) recipes[`${di}-${mk}`] = rb;
-    if (ra) recipes[`${dj}-${mk}`] = ra;
+    const ka = `${di}-${mk}`, kb = `${dj}-${mk2}`;
+    const ra = recipes[ka], rb = recipes[kb];
+    delete recipes[ka]; delete recipes[kb];
+    if (rb && mode === "swap") recipes[ka] = rb;
+    if (ra) recipes[kb] = ra;
+    const patch = { days, recipes };
+    if (mode === "move") { const on = { ...(week.on || {}) }; on[kb] = true; patch.on = on; }
     moveOpen = null;
-    await saveWeek({ days, recipes });
-    const warns = [[i, b], [j, a]].map(([x, pl]) => pl && kinderClash(x, mk, pl) ? `${DAYS[x]} ${label}(${pl.menu}): ${kinderClash(x, mk, pl)}` : null).filter(Boolean);
-    setStatus(`${di} ${label}과 ${dj} ${label}을 바꿨어요.` + (warns.length ? ` 확인해 주세요 — ${warns.join(" / ")}. 겹치면 '다른 메뉴로'로 바꿀 수 있어요.` : ""), !!warns.length);
+    await saveWeek(patch);
+    const warns = [[i, mk, b], [j, mk2, a]].map(([x, kk, pl]) => pl && kinderClash(x, kk, pl) ? `${DAYS[x]} ${ALL_MEALS.find((y) => y.k === kk).l}(${pl.menu}): ${kinderClash(x, kk, pl)}` : null).filter(Boolean);
+    const msg = mode === "move"
+      ? `${di} ${la}을 ${dj} ${lb}으로 옮겼어요. ${di} ${la}은 비었으니 '이 끼니만 짜기'로 채우거나 '외식·빼기'로 빼 주세요.`
+      : `${di} ${la}과 ${dj} ${lb}을 바꿨어요.`;
+    setStatus(msg + (warns.length ? ` 확인해 주세요 — ${warns.join(" / ")}. 겹치면 '다른 메뉴로'로 바꿀 수 있어요.` : ""), !!warns.length);
   }
   // 그날(저녁은 다음 날까지) 기관 메뉴와 메인 단백질·주재료가 겹치는지 페이지가 직접 확인
   const CLASH_SKIP = new Set(["쌀", "밥", "현미", "잡곡", "양파", "대파", "파", "마늘", "당근", "김치", "깍두기", "소금", "간장", "참기름", "깨", "우유", "물", "김", "식빵", "빵", "과일", "사과", "바나나"]);
