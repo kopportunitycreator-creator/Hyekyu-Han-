@@ -260,6 +260,40 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
   background: var(--surface); color: var(--ink); user-select: text; -webkit-user-select: text;
 }
 
+/* hide and seek, pair cards, picture book */
+.seek-target { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.seek-target .syl { width: 120px; font-size: 76px; border-radius: 26px; }
+.seek-target p { font-size: 19px; color: var(--muted); }
+.seek-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 100px)); gap: 10px; justify-content: center; }
+.seek-cell {
+  aspect-ratio: 1; max-width: 100%; border-radius: 20px; background: var(--surface); border: 3px solid var(--line);
+  font-family: var(--font-letter); font-weight: 700; font-size: clamp(34px, 9vw, 50px); transition: opacity .3s;
+}
+.seek-cell.found { background: var(--vow-bg); color: var(--vow); border-color: var(--good); }
+.seek-cell.tried { opacity: .45; }
+.mem-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 120px)); gap: 10px; justify-content: center; }
+.mem-card {
+  aspect-ratio: 3 / 4; max-width: 100%; border-radius: 18px; border: 3px solid var(--line); background: var(--cons-bg); color: var(--cons);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-family: var(--font-display); font-size: 34px;
+}
+.mem-card.open { background: var(--surface); }
+.mem-card.done { background: var(--vow-bg); border-color: var(--good); }
+.mem-card .syl-f { font-family: var(--font-letter); font-weight: 700; font-size: clamp(36px, 9vw, 56px); color: var(--cons); }
+.mem-card .emoji { font-family: var(--font-emoji); font-size: clamp(34px, 9vw, 52px); line-height: 1.1; }
+.mem-card .w { font-family: var(--font-letter); font-weight: 700; font-size: 16px; color: var(--ink); }
+.mem-card .w mark { background: var(--hl); color: var(--hl-ink); border-radius: 4px; padding: 0 2px; }
+.book-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.book-btn {
+  background: var(--surface); border: 3px solid var(--line); border-radius: var(--r); padding: 16px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 22px;
+}
+.book-btn .emoji { font-family: var(--font-emoji); font-size: 56px; line-height: 1.1; }
+.page { background: var(--surface); border: 3px solid var(--line); border-radius: 28px; padding: 20px 16px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.scene { font-family: var(--font-emoji); font-size: clamp(90px, 26vw, 150px); line-height: 1.1; }
+.line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
+.word-btn { font-family: var(--font-letter); font-weight: 700; font-size: clamp(28px, 7vw, 40px); padding: 2px 6px; border-radius: 10px; transition: background .2s; }
+.word-btn.now { background: var(--hl); color: var(--hl-ink); }
+
 @media (max-width: 480px) {
   .name-cards { grid-template-columns: 1fr; }
   .name-card { min-height: 84px; flex-direction: row; gap: 14px; }
@@ -328,6 +362,16 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
           <h2>손가락 쓰기</h2>
           <p>흐린 글자를 손가락으로 따라 써요.</p>
         </button>
+        <button class="game-card" data-go="seek">
+          <span class="pic"><span class="tile-s c">가</span><span class="tile-s v">거</span><span class="tile-s c">가</span></span>
+          <h2>글자 숨바꼭질</h2>
+          <p>비슷한 글자 사이에 숨은 같은 글자를 찾아요.</p>
+        </button>
+        <button class="game-card" data-go="memory">
+          <span class="pic"><span class="tile-s c">사</span><span class="emoji">🍎</span><span class="tile-s c">?</span></span>
+          <h2>짝꿍 카드</h2>
+          <p>카드를 뒤집어 글자와 그림 짝을 맞춰요.</p>
+        </button>
       </div>
       <h2 class="home-sub">친구 이름 놀이</h2>
       <div class="games">
@@ -340,6 +384,14 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
           <span class="pic" id="h-train"></span>
           <h2>이름 기차</h2>
           <p>글자 칸을 차례로 이어 친구 이름을 만들어요.</p>
+        </button>
+      </div>
+      <h2 class="home-sub">한글 그림책</h2>
+      <div class="games">
+        <button class="game-card" data-go="book">
+          <span class="pic"><span class="emoji">🌳</span><span class="emoji">⚽</span><span class="emoji">🌈</span></span>
+          <h2>읽어 주는 그림책</h2>
+          <p>아이와 친구 이름이 나오는 짧은 이야기를 한 낱말씩 짚어 가며 읽어요.</p>
         </button>
       </div>
       <p class="home-note"><span id="friends-note"></span> <button class="link-btn" id="btn-friends">친구 이름 넣기</button></p>
@@ -397,6 +449,46 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
       <div class="row">
         <button class="soft-btn" id="t-clear"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>다시</button>
         <button class="big-btn" id="t-next">다 썼어요</button>
+      </div>
+    </section>
+
+    <!-- letter hide and seek -->
+    <section class="screen" data-screen="seek" hidden>
+      <div class="banner" data-timeup hidden>해가 거의 졌어요. 이것만 하고 쉬어요.</div>
+      <div class="dots" id="s-dots"></div>
+      <div class="seek-target">
+        <button class="syl" id="s-syl" aria-label="글자 소리 다시 듣기"></button>
+        <p id="s-say"></p>
+      </div>
+      <div class="seek-grid" id="s-grid"></div>
+      <div class="row"><button class="big-btn" id="s-next" hidden>다음</button></div>
+    </section>
+
+    <!-- pair cards -->
+    <section class="screen" data-screen="memory" hidden>
+      <div class="banner" data-timeup hidden>해가 거의 졌어요. 이 판만 하고 쉬어요.</div>
+      <div class="prompt"><p>카드 두 장을 뒤집어서 글자와 그림 짝꿍을 찾아요.</p></div>
+      <div class="mem-grid" id="y-grid"></div>
+    </section>
+
+    <!-- picture book -->
+    <section class="screen" data-screen="book" hidden>
+      <div class="banner" data-timeup hidden>해가 거의 졌어요. 이 책만 읽고 쉬어요.</div>
+      <div id="bk-pick">
+        <div class="prompt"><p>어떤 이야기를 읽을까?</p></div>
+        <div class="book-list" id="bk-list"></div>
+      </div>
+      <div id="bk-read" hidden>
+        <div class="dots" id="bk-dots"></div>
+        <div class="page">
+          <div class="scene" id="bk-scene" aria-hidden="true"></div>
+          <div class="line" id="bk-line"></div>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button class="soft-btn" id="bk-prev">이전</button>
+          <button class="soft-btn" id="bk-read-btn"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>읽어 주기</button>
+          <button class="big-btn" id="bk-next">다음</button>
+        </div>
       </div>
     </section>
 
@@ -597,7 +689,7 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
   if (synth) { findVoice(); synth.addEventListener?.('voiceschanged', findVoice); }
   // Keep a reference to the live utterance: some browsers drop it mid-sentence once it is garbage-collected.
   let curU = null, soundChecked = false, soundBroken = false;
-  function speak(text, onResult) {
+  function speak(text, onResult, onEnd) {
     if (!soundChecked && !onResult) { soundChecked = true; onResult = (ok, why) => { if (!ok && why !== 'off') soundTrouble(why); }; }
     if (!settings.voice) { onResult?.(false, 'off'); return; }
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { onResult?.(false, 'nosynth'); return; }
@@ -608,7 +700,8 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
       u.rate = settings.rate; u.pitch = 1.1; u.volume = 1;
       let started = false;
       u.onstart = () => { started = true; onResult?.(true); };
-      u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled' && !started) onResult?.(false, e.error || 'error'); };
+      u.onend = () => onEnd?.();
+      u.onerror = (e) => { if (e.error !== 'interrupted' && e.error !== 'canceled' && !started) onResult?.(false, e.error || 'error'); onEnd?.(); };
       if (onResult) setTimeout(() => { if (!started && curU === u) onResult(false, 'timeout'); }, 3000);
       curU = u;
       // Chrome and Safari can swallow a speak() that comes right after cancel(), so wait a moment when something is playing.
@@ -647,7 +740,8 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
     screen = name;
     document.querySelectorAll('section.screen').forEach((s) => { s.hidden = s.dataset.screen !== name; });
     document.querySelectorAll('[data-timeup]').forEach((b) => { b.hidden = !timeUp; });
-    if (!['trace', 'match', 'blocks', 'names', 'train'].includes(name)) synth?.cancel();
+    if (name !== 'book') readToken++;
+    if (!['trace', 'match', 'blocks', 'names', 'train', 'seek', 'memory', 'book'].includes(name)) synth?.cancel();
   }
 
   // ---------- play time (sun) ----------
@@ -969,6 +1063,162 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
     else roundEnd('train', kt.items.map((f) => f.name));
   });
 
+  // ---------- letter hide and seek ----------
+  const SEEK_C = ['ㄱ','ㄴ','ㄷ','ㅁ','ㅂ','ㅅ','ㅇ','ㅈ','ㅎ'], SEEK_V = ['ㅏ','ㅓ','ㅗ','ㅜ','ㅣ'], LOOK_V = ['ㅏ','ㅓ','ㅗ','ㅜ','ㅡ','ㅣ','ㅑ','ㅕ'];
+  const sk = { items: [], i: 0, left: 0 };
+  function startSeek() {
+    const all = SEEK_C.flatMap((c) => SEEK_V.map((v) => [c, v]));
+    sk.items = shuffle(all).slice(0, 5); sk.i = 0;
+    show('seek'); renderSeek();
+  }
+  function renderSeek() {
+    const [c, v] = sk.items[sk.i], t = compose(c, v);
+    // Lookalikes share the consonant or the vowel, so the child has to look at the whole letter.
+    const looks = shuffle([...LOOK_V.filter((x) => x !== v).map((x) => compose(c, x)), ...SEEK_C.filter((x) => x !== c).map((x) => compose(x, v))]).slice(0, 6);
+    sk.left = 3;
+    dots($('#s-dots'), sk.items.length, sk.i);
+    $('#s-syl').textContent = t;
+    $('#s-say').textContent = `숨어 있는 “${t}” 세 개를 찾아요.`;
+    $('#s-next').hidden = true;
+    $('#s-grid').innerHTML = shuffle([t, t, t, ...looks]).map((x) => `<button class="seek-cell" data-s="${x}">${x}</button>`).join('');
+    speak(`${t}! 숨어 있는 ${t}${eul(t)} 세 개 찾아봐.`);
+  }
+  $('#s-syl').addEventListener('click', () => speak($('#s-syl').textContent));
+  $('#s-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.seek-cell'); if (!b || b.classList.contains('found') || b.classList.contains('tried') || !sk.left) return;
+    const t = $('#s-syl').textContent, x = b.dataset.s;
+    if (x === t) {
+      b.classList.add('found'); sk.left--;
+      if (sk.left) speak(`${t}! ${sk.left === 2 ? '두 개' : '한 개'} 남았어.`);
+      else {
+        dots($('#s-dots'), sk.items.length, sk.i + 1);
+        speak(`${t}! ${pick(['다 찾았다!', '숨바꼭질 끝!', '눈이 반짝반짝!'])}`);
+        $('#s-next').textContent = sk.i === sk.items.length - 1 ? '다 했어요' : '다음';
+        $('#s-next').hidden = false;
+      }
+    } else {
+      b.classList.add('tried');
+      speak(`이건 ${x}. ${t}${eul(t)} 찾아볼까?`);
+    }
+  });
+  $('#s-next').addEventListener('click', () => {
+    if (stopHere()) return;
+    sk.i++;
+    if (sk.i < sk.items.length) renderSeek();
+    else roundEnd('seek', sk.items.map(([c, v]) => compose(c, v)));
+  });
+
+  // ---------- pair cards ----------
+  const mm = { cards: [], open: [], lock: false, left: 0, words: [] };
+  function startMemory() {
+    const byFirst = new Map();
+    shuffle(WORDS).forEach((w) => { if (!hasJong(w[0][0]) && w[0].length > 1 && !byFirst.has(w[0][0])) byFirst.set(w[0][0], w); });
+    mm.words = [...byFirst.values()].slice(0, 4);
+    mm.cards = shuffle(mm.words.flatMap((w, k) => [{ k, kind: 'syl', w }, { k, kind: 'pic', w }]));
+    mm.open = []; mm.lock = false; mm.left = mm.words.length;
+    $('#y-grid').innerHTML = mm.cards.map((c, i) => `<button class="mem-card" data-i="${i}" aria-label="카드 ${i + 1}">?</button>`).join('');
+    show('memory');
+    speak('카드 두 장을 뒤집어서 글자와 그림 짝꿍을 찾아봐.');
+  }
+  const cardFace = (c) => c.kind === 'syl' ? `<span class="syl-f">${esc(c.w[0][0])}</span>`
+    : `<span class="emoji">${c.w[1]}</span><span class="w">${markFirst(c.w[0])}</span>`;
+  $('#y-grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.mem-card'); if (!b || mm.lock) return;
+    const i = Number(b.dataset.i), c = mm.cards[i];
+    if (b.classList.contains('open') || b.classList.contains('done')) return;
+    b.classList.add('open'); b.innerHTML = cardFace(c);
+    mm.open.push(i);
+    if (mm.open.length === 1) { speak(c.kind === 'syl' ? c.w[0][0] : c.w[0]); return; }
+    const [a, z] = mm.open.map((j) => mm.cards[j]);
+    const els = mm.open.map((j) => $(`#y-grid [data-i="${j}"]`));
+    mm.open = [];
+    if (a.k === z.k) {
+      els.forEach((el) => { el.classList.remove('open'); el.classList.add('done'); });
+      mm.left--;
+      const w = a.w[0];
+      speak(`${w[0]}! ${w}의 ${w[0]}. 짝꿍 찾았다!`);
+      if (!mm.left) setTimeout(() => { if (screen === 'memory' && !stopHere()) roundEnd('memory', mm.words.map((x) => x[0][0])); }, 2200);
+    } else {
+      mm.lock = true;
+      speak(`${z.kind === 'syl' ? z.w[0][0] : z.w[0]}. 짝꿍이 아니네. 다시 찾아보자.`);
+      setTimeout(() => { els.forEach((el) => { el.classList.remove('open'); el.textContent = '?'; }); mm.lock = false; }, 1600);
+    }
+  });
+
+  // ---------- picture book ----------
+  // Each page is [scene, sentence]. c = the child (해린이), f = a friend, cc / fc = calling them (해린아, 지우야).
+  const STORIES = [
+    { title: '아침 인사', cover: '🌞', pages: ({ c }) => [['🌞', '해님이 떴어요.'], ['🛏️', `${c}가 일어났어요.`], ['🪥', '이를 닦아요. 치카치카.'], ['🍚', '냠냠, 밥을 먹어요.']],
+      mission: () => '내일 아침 일어나면 창밖 해님에게 “안녕!” 하고 인사해 보세요.' },
+    { title: '공원에 가요', cover: '🌳', pages: ({ c, f, fc }) => [['🌳', `${c}랑 ${f}가 공원에 가요.`], ['⚽', '공을 차요. 뻥!'], ['🦋', '나비가 날아가요. 팔랑팔랑.'], ['👋', `${fc}, 내일 또 만나!`]],
+      mission: ({ fname }) => fname ? `다음에 <b>${esc(fname)}</b>${eul(fname)} 만나면 같이 공놀이를 해 보세요.` : '집에 있는 인형이랑 공놀이를 해 보세요.' },
+    { title: '비 오는 날', cover: '🌈', pages: ({ c }) => [['☁️', '구름이 몰려와요.'], ['🌧️', '비가 와요. 주룩주룩.'], ['☂️', `${c}는 우산을 써요.`], ['🌈', '와, 무지개다!']],
+      mission: () => '창밖을 보며 오늘 하늘이 어떤지 이야기해 보세요. <b>해</b>, <b>구름</b>, <b>비</b> 중에 무엇일까요?' },
+    { title: '잘 자', cover: '🌙', pages: ({ cc }) => [['🌙', '달님이 떴어요.'], ['🛁', '목욕을 해요. 첨벙첨벙.'], ['📖', '엄마랑 책을 읽어요.'], ['😴', `${cc}, 잘 자.`]],
+      mission: () => '오늘 밤 진짜 그림책 한 권을 같이 읽고, 다 읽으면 “잘 자” 하고 인사해 보세요.' },
+  ];
+  const bk = { story: null, pages: [], i: 0, ctx: null };
+  let readToken = 0;
+  function bookCtx() {
+    const pals = friends().map((x) => x.name).filter((n) => !isFamily(n));
+    const fname = pals.length ? pick(pals) : '';
+    const fn = fname || '곰돌이';
+    return { c: nick(), cc: callChild(), f: hasJong(fn) ? fn + '이' : fn, fc: fname ? call(fname) : '곰돌아', fname };
+  }
+  function startBook() {
+    $('#bk-list').innerHTML = STORIES.map((st, k) => `<button class="book-btn" data-k="${k}"><span class="emoji">${st.cover}</span>${esc(st.title)}</button>`).join('');
+    $('#bk-pick').hidden = false; $('#bk-read').hidden = true;
+    show('book');
+    speak('어떤 이야기를 읽을까?');
+  }
+  $('#bk-list').addEventListener('click', (e) => {
+    const b = e.target.closest('.book-btn'); if (!b) return;
+    bk.story = STORIES[b.dataset.k]; bk.ctx = bookCtx(); bk.pages = bk.story.pages(bk.ctx); bk.i = 0;
+    $('#bk-pick').hidden = true; $('#bk-read').hidden = false;
+    renderPage();
+  });
+  function renderPage() {
+    const [scene, text] = bk.pages[bk.i];
+    dots($('#bk-dots'), bk.pages.length, bk.i);
+    $('#bk-scene').textContent = scene;
+    $('#bk-line').innerHTML = text.split(' ').map((w) => `<button class="word-btn">${esc(w)}</button>`).join('');
+    $('#bk-prev').disabled = bk.i === 0; $('#bk-prev').style.visibility = bk.i === 0 ? 'hidden' : 'visible';
+    $('#bk-next').textContent = bk.i === bk.pages.length - 1 ? '다 읽었어요' : '다음';
+    readPage();
+  }
+  // Reads one word at a time and highlights it, like a finger moving under the line.
+  function readPage() {
+    const my = ++readToken, els = [...document.querySelectorAll('#bk-line .word-btn')];
+    let i = 0;
+    const step = () => {
+      if (my !== readToken) return;
+      els.forEach((el) => el.classList.remove('now'));
+      if (i >= els.length) return;
+      const el = els[i++];
+      el.classList.add('now');
+      let done = false;
+      const next = () => { if (done) return; done = true; setTimeout(step, 180); };
+      speak(el.textContent, undefined, next);
+      setTimeout(next, 1400 + el.textContent.length * 450); // keeps going when the device cannot speak
+    };
+    step();
+  }
+  $('#bk-line').addEventListener('click', (e) => {
+    const b = e.target.closest('.word-btn'); if (!b) return;
+    readToken++;
+    document.querySelectorAll('#bk-line .word-btn').forEach((el) => el.classList.toggle('now', el === b));
+    speak(b.textContent);
+  });
+  $('#bk-read-btn').addEventListener('click', readPage);
+  $('#bk-prev').addEventListener('click', () => { if (bk.i > 0) { bk.i--; renderPage(); } });
+  $('#bk-next').addEventListener('click', () => {
+    readToken++;
+    if (stopHere()) return;
+    bk.i++;
+    if (bk.i < bk.pages.length) renderPage();
+    else roundEnd('book', [bk.story.title]);
+  });
+
   // ---------- round end ----------
   let lastGame = 'match';
   function roundEnd(game, letters) {
@@ -977,7 +1227,8 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
     const s = named ? pick(letters.filter((x) => !isFamily(x)).concat(letters).slice(0, 3))
       : pick(letters.filter((x) => !nameChars().includes(x)).concat(letters).slice(0, 4));
     const title = { match: '그림 다섯 개 다 찾았다!', blocks: `글자 ${letters.length}개 만들었어!`, trace: `${nick()} 이름까지 다 썼다!`,
-      names: '이름 다섯 개 다 찾았다!', train: `이름 기차 ${letters.length}대 완성!` }[game];
+      names: '이름 다섯 개 다 찾았다!', train: `이름 기차 ${letters.length}대 완성!`,
+      seek: '숨은 글자 다 찾았다!', memory: '짝꿍 카드 다 맞혔다!', book: `“${letters[0]}” 다 읽었다!` }[game];
     const mission = {
       match: `집 안에서 <b>${esc(s)}</b>${ro(s)} 시작하는 물건을 엄마 아빠랑 찾아보세요.`,
       blocks: `오늘 만든 <b>${esc(s)}</b> 글자를 그림책이나 과자 봉지에서 찾아보세요.`,
@@ -985,6 +1236,9 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
       names: isFamily(s) ? `오늘 저녁 <b>${esc(s)}</b> 이름 카드를 만들어서 직접 건네 보세요.`
         : `다음에 <b>${esc(s)}</b>${eul(s)} 만나면 “안녕, ${esc(call(s))}!” 하고 이름을 불러 주세요.`,
       train: `종이에 <b>${esc(s)}</b> 이름을 크게 써서 선물해 보세요. 엄마 아빠가 흐리게 써 주면 ${esc(nick())}가 따라 써요.`,
+      seek: `과자 봉지나 우유갑에서 <b>${esc(s)}</b> 글자를 숨바꼭질하듯 찾아보세요.`,
+      memory: `종이 카드에 <b>${esc(s)}</b> 글자와 그림을 그려서, 집에서 진짜 짝꿍 카드 놀이를 해 보세요.`,
+      book: game === 'book' && bk.story ? bk.story.mission(bk.ctx) : '',
     }[game];
     $('#e-title').textContent = title;
     $('#e-lead').textContent = `${pick(PRAISE)} 이제 눈을 잠깐 쉬고, 화면 밖에서 한 번 해 볼까?`;
@@ -992,7 +1246,8 @@ section.screen { flex: 1; min-height: 0; display: flex; flex-direction: column; 
     show('end');
     speak(`${title} ${$('#e-lead').textContent}`);
   }
-  const STARTERS = { match: startMatch, blocks: startBlocks, trace: startTrace, names: startNames, train: startTrain };
+  const STARTERS = { match: startMatch, blocks: startBlocks, trace: startTrace, names: startNames, train: startTrain,
+    seek: startSeek, memory: startMemory, book: startBook };
   $('#e-again').addEventListener('click', () => { if (stopHere()) return; STARTERS[lastGame](); });
   $('#e-home').addEventListener('click', () => { if (!stopHere()) show('home'); });
 
