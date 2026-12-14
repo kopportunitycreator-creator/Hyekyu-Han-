@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>해린이에게 읽어주기</title>
+<meta name="claude:search" content="짧은 메시지를 큰 글씨로 보여 주고 버튼을 누르면 한국어 음성으로 읽어 주는 페이지입니다. 목소리를 내기 힘들 때 화면을 보여 주거나 소리로 들려줄 수 있습니다. 텍스트 음성 변환 메시지 카드.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe9a8,#2a2216);--ink:light-dark(#2b2418,#fff3d6);--card:light-dark(#fffaf0,#3a2f1f);--acc:light-dark(#e0563b,#ff8a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;gap:20px}
+h1{font:400 22px/1.2 Jua,sans-serif;margin:0;opacity:.8}
+.msg{background:var(--card);border-radius:24px;padding:28px 24px;max-width:720px;width:100%;display:grid;gap:18px;box-shadow:0 6px 0 rgba(0,0,0,.08)}
+.msg p{font:400 clamp(30px,7vw,48px)/1.25 Jua,sans-serif;margin:0}
+.msg p + p{border-top:2px dashed color-mix(in srgb,var(--ink) 25%,transparent);padding-top:18px}
+button{font:400 26px Jua,sans-serif;background:var(--acc);color:#fff;border:0;border-radius:999px;padding:16px 40px;min-height:64px;cursor:pointer}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:4px}
+small{opacity:.7;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<h1>해린아, 엄마 목이 아파서 대신 읽어줄게</h1>
+<div class="msg">
+<p>해린아, 쉬 어디서 했어?</p>
+<p>그리고 오늘 엄마랑 병원 같이 가줄 수 있어?</p>
+</div>
+<button id="play">🔊 읽어주기</button>
+<small id="note">버튼을 누르면 소리로 읽어 줘요. 소리가 안 나면 이 화면을 해린이에게 보여 주세요.</small>
+<script>
+{
+const btn=document.getElementById('play'),note=document.getElementById('note');
+const text=[...document.querySelectorAll('.msg p')].map(p=>p.textContent).join(' ');
+btn.addEventListener('click',()=>{
+  try{
+    const s=window.speechSynthesis;
+    if(!s){note.textContent='이 기기에서는 소리로 읽을 수 없어요. 화면을 보여 주세요.';return}
+    s.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='ko-KR';u.rate=0.9;
+    const v=s.getVoices().find(v=>v.lang&&v.lang.startsWith('ko'));
+    if(v)u.voice=v;
+    s.speak(u);
+  }catch(e){note.textContent='소리로 읽지 못했어요. 화면을 보여 주세요.'}
+});
+}
+</script>
+</body>
+</html>
